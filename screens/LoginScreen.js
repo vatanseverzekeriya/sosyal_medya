@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,10 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import { useGoogleAuth, signInWithGoogle } from '../services/authService';
+
+const MATTE_BLACK = '#050505';
+const SOFT_WHITE = '#f5f5f5';
+const FONT_STACK = Platform.select({ ios: 'Times New Roman', android: 'serif' });
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
@@ -20,18 +23,10 @@ export default function LoginScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
 
   const { signIn } = useAuth();
-  const { request, response, promptAsync } = useGoogleAuth();
-
-  // Google OAuth yanıtını dinle
-  useEffect(() => {
-    if (response) {
-      handleGoogleSignIn();
-    }
-  }, [response]);
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Hata', 'Lütfen email ve şifrenizi girin');
+      Alert.alert('Eksik Bilgi', 'Email ve şifre alanları zorunludur.');
       return;
     }
 
@@ -44,109 +39,60 @@ export default function LoginScreen({ navigation }) {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setLoading(true);
-    const result = await signInWithGoogle(response);
-    setLoading(false);
-
-    if (!result.success) {
-      Alert.alert('Google Giriş Hatası', result.error);
-    }
-  };
-
-  const handleGoogleButtonPress = () => {
-    promptAsync();
-  };
-
   return (
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Logo */}
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.logoContainer}>
           <Text style={styles.logo}>Z</Text>
+          <Text style={styles.logoSubtitle}>Mat siyah evine hoş geldin</Text>
         </View>
 
-        {/* Title */}
-        <Text style={styles.title}>Log in</Text>
+        <Text style={styles.title}>Giriş Yap</Text>
+        <Text style={styles.subtitle}>Z topluluğuna erişmek için bilgilerini gir</Text>
 
-        {/* Google Login Button */}
-        <TouchableOpacity
-          style={styles.googleButton}
-          onPress={handleGoogleButtonPress}
-          disabled={!request || loading}
-        >
-          <Text style={styles.googleButtonText}>
-            {loading ? '⏳ Loading...' : '🔵 Log in with Google'}
-          </Text>
-        </TouchableOpacity>
-
-        {/* Divider */}
-        <View style={styles.dividerContainer}>
-          <View style={styles.divider} />
-          <Text style={styles.dividerText}>OR</Text>
-          <View style={styles.divider} />
-        </View>
-
-        {/* Input Fields */}
-        <View style={styles.inputContainer}>
+        <View style={styles.formCard}>
           <TextInput
             style={styles.input}
             placeholder="Email"
-            placeholderTextColor="#999"
+            placeholderTextColor="#777"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
-            editable={!loading}
           />
 
           <TextInput
             style={styles.input}
-            placeholder="Password"
-            placeholderTextColor="#999"
+            placeholder="Şifre"
+            placeholderTextColor="#777"
             value={password}
             onChangeText={setPassword}
             secureTextEntry
             autoCapitalize="none"
-            editable={!loading}
           />
+
+          <TouchableOpacity style={styles.ghostButton}>
+            <Text style={styles.ghostButtonText}>Şifremi unuttum</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Forgot Password Link */}
         <TouchableOpacity
-          style={styles.forgotPasswordContainer}
-          disabled={loading}
-        >
-          <Text style={styles.forgotPasswordText}>Forgot password?</Text>
-        </TouchableOpacity>
-
-        {/* Log In Button */}
-        <TouchableOpacity
-          style={[styles.loginButton, loading && styles.buttonDisabled]}
+          style={[styles.primaryButton, loading && styles.disabled]}
           onPress={handleLogin}
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={MATTE_BLACK} />
           ) : (
-            <Text style={styles.loginButtonText}>Log in</Text>
+            <Text style={styles.primaryButtonText}>Mat Evrene Giriş</Text>
           )}
         </TouchableOpacity>
 
-        {/* Sign Up Link */}
-        <TouchableOpacity
-          onPress={() => navigation.navigate('SignUp')}
-          disabled={loading}
-        >
-          <Text style={styles.signUpText}>
-            Don't have an account? <Text style={styles.signUpLink}>Sign up</Text>
-          </Text>
+        <TouchableOpacity style={styles.secondaryButton} onPress={() => navigation.navigate('SignUp')}>
+          <Text style={styles.secondaryButtonText}>Yeni Z hesabı oluştur</Text>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -156,105 +102,93 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: MATTE_BLACK,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 30,
-    paddingVertical: 50,
+    paddingHorizontal: 28,
+    paddingVertical: 40,
   },
   logoContainer: {
     alignItems: 'center',
-    marginBottom: 30,
+    marginBottom: 24,
   },
   logo: {
-    fontSize: 80,
-    fontWeight: 'bold',
-    color: '#fff',
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontSize: 92,
+    color: SOFT_WHITE,
+    fontFamily: FONT_STACK,
+  },
+  logoSubtitle: {
+    marginTop: 6,
+    color: '#777',
+    fontFamily: FONT_STACK,
   },
   title: {
-    fontSize: 48,
-    fontWeight: '400',
-    color: '#fff',
     textAlign: 'center',
-    marginBottom: 30,
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    color: SOFT_WHITE,
+    fontSize: 40,
+    fontFamily: FONT_STACK,
   },
-  googleButton: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    paddingVertical: 18,
-    alignItems: 'center',
-    marginBottom: 20,
+  subtitle: {
+    textAlign: 'center',
+    color: '#888',
+    fontSize: 16,
+    marginBottom: 28,
+    fontFamily: FONT_STACK,
   },
-  googleButtonText: {
-    color: '#000',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  dividerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 20,
-  },
-  divider: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#333',
-  },
-  dividerText: {
-    color: '#999',
-    paddingHorizontal: 10,
-    fontSize: 14,
-  },
-  inputContainer: {
-    width: '100%',
-    marginBottom: 10,
+  formCard: {
+    backgroundColor: '#080808',
+    borderColor: '#131313',
+    borderWidth: 1,
+    borderRadius: 22,
+    padding: 24,
+    marginBottom: 24,
   },
   input: {
-    backgroundColor: '#1a1a1a',
-    borderRadius: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 18,
-    fontSize: 18,
-    color: '#fff',
-    marginBottom: 20,
-    borderWidth: 0,
+    backgroundColor: '#0c0c0c',
+    borderColor: '#181818',
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    color: SOFT_WHITE,
+    fontFamily: FONT_STACK,
+    fontSize: 16,
+    marginBottom: 16,
   },
-  forgotPasswordContainer: {
-    alignItems: 'flex-end',
-    marginBottom: 30,
+  ghostButton: {
+    alignSelf: 'flex-end',
   },
-  forgotPasswordText: {
-    color: '#E86A33',
-    fontSize: 14,
-  },
-  loginButton: {
-    backgroundColor: '#E86A33',
-    borderRadius: 10,
-    paddingVertical: 18,
-    alignItems: 'center',
-    marginBottom: 25,
-  },
-  loginButtonText: {
-    color: '#fff',
-    fontSize: 22,
-    fontWeight: '400',
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  signUpText: {
-    textAlign: 'center',
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  signUpLink: {
-    color: '#fff',
+  ghostButtonText: {
+    color: SOFT_WHITE,
     textDecorationLine: 'underline',
+    fontFamily: FONT_STACK,
+  },
+  primaryButton: {
+    backgroundColor: SOFT_WHITE,
+    paddingVertical: 16,
+    borderRadius: 16,
+    alignItems: 'center',
+  },
+  primaryButtonText: {
+    color: MATTE_BLACK,
+    fontSize: 18,
+    fontFamily: FONT_STACK,
+  },
+  secondaryButton: {
+    borderColor: '#1c1c1c',
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  secondaryButtonText: {
+    color: SOFT_WHITE,
+    fontFamily: FONT_STACK,
+  },
+  disabled: {
+    opacity: 0.7,
   },
 });

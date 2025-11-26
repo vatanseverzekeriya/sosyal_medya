@@ -47,7 +47,14 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // Email ve şifre ile kayıt
-  const signUp = async (email, password, fullName, username) => {
+  const signUp = async (
+    email,
+    password,
+    fullName,
+    username,
+    phone = null,
+    verificationMethod = 'email'
+  ) => {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
@@ -68,6 +75,9 @@ export const AuthProvider = ({ children }) => {
         followers: [],
         following: [],
         postsCount: 0,
+        phone: phone || null,
+        verificationMethod,
+        isVerified: true,
         createdAt: new Date().toISOString(),
       });
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -11,59 +11,85 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { useAuth } from '../context/AuthContext';
-import { useGoogleAuth, signInWithGoogle } from '../services/authService';
+import { isDisposableEmail } from '../utils/tempMail';
+
+const MATTE_BLACK = '#050505';
+const SOFT_WHITE = '#f5f5f5';
+const ACCENT = '#6d8cff';
+const FONT_STACK = Platform.select({ ios: 'Times New Roman', android: 'serif' });
+
+const INITIAL_FORM = {
+  email: '',
+  fullName: '',
+  username: '',
+  password: '',
+  phone: '',
+};
 
 export default function SignUpScreen({ navigation }) {
-  const [email, setEmail] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState(INITIAL_FORM);
+  const [verificationMethod, setVerificationMethod] = useState('email');
+  const [sendingCode, setSendingCode] = useState(false);
 
-  const { signUp } = useAuth();
-  const { request, response, promptAsync } = useGoogleAuth();
+  const handleInputChange = (key, value) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
 
-  // Google OAuth yanıtını dinle
-  useEffect(() => {
-    if (response) {
-      handleGoogleSignIn();
-    }
-  }, [response]);
+  const validateInputs = () => {
+    const { email, fullName, username, password, phone } = form;
 
-  const handleSignUp = async () => {
     if (!email || !fullName || !username || !password) {
-      Alert.alert('Hata', 'Lütfen tüm alanları doldurun');
-      return;
+      Alert.alert('Eksik Bilgi', 'Lütfen tüm zorunlu alanları doldurun.');
+      return false;
     }
 
     if (password.length < 6) {
-      Alert.alert('Hata', 'Şifre en az 6 karakter olmalıdır');
+      Alert.alert('Şifre Hatası', 'Şifre en az 6 karakter olmalıdır.');
+      return false;
+    }
+
+    if (verificationMethod === 'email') {
+      if (!email.includes('@')) {
+        Alert.alert('Email Hatası', 'Geçerli bir email adresi girin.');
+        return false;
+      }
+
+      if (isDisposableEmail(email)) {
+        Alert.alert(
+          'Geçersiz Email',
+          'Geçici email adresleri ile kayıt yapılamaz. Lütfen gerçek email kullanın.'
+        );
+        return false;
+      }
+    } else if (!phone || phone.replace(/\D/g, '').length < 10) {
+      Alert.alert('Telefon Hatası', 'Geçerli bir telefon numarası girin.');
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleSendCode = () => {
+    if (sendingCode) {
       return;
     }
 
-    setLoading(true);
-    const result = await signUp(email, password, fullName, username);
-    setLoading(false);
-
-    if (!result.success) {
-      Alert.alert('Kayıt Hatası', result.error);
+    if (!validateInputs()) {
+      return;
     }
-    // Başarılı olursa AuthContext otomatik olarak kullanıcıyı ana sayfaya yönlendirecek
-  };
 
-  const handleGoogleSignIn = async () => {
-    setLoading(true);
-    const result = await signInWithGoogle(response);
-    setLoading(false);
+    setSendingCode(true);
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
 
-    if (!result.success) {
-      Alert.alert('Google Giriş Hatası', result.error);
-    }
-  };
-
-  const handleGoogleButtonPress = () => {
-    promptAsync();
+    setTimeout(() => {
+      setSendingCode(false);
+      navigation.navigate('Verification', {
+        verificationMethod,
+        verificationTarget: verificationMethod === 'email' ? form.email : form.phone,
+        code,
+        formData: form,
+      });
+    }, 400);
   };
 
   return (
@@ -75,102 +101,124 @@ export default function SignUpScreen({ navigation }) {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Logo */}
         <View style={styles.logoContainer}>
           <Text style={styles.logo}>Z</Text>
+          <Text style={styles.logoSubtitle}>Mat siyah sahneye hoş geldin</Text>
         </View>
 
-        {/* Title */}
-        <Text style={styles.title}>Sign up</Text>
+        <Text style={styles.title}>Yeni hesabını kur</Text>
+        <Text style={styles.subtitle}>
+          Kullanıcı adını, ismini ve doğrulama tercihlerini belirle
+        </Text>
 
-        {/* Google Sign Up Button */}
-        <TouchableOpacity
-          style={styles.googleButton}
-          onPress={handleGoogleButtonPress}
-          disabled={!request || loading}
-        >
-          <Text style={styles.googleButtonText}>
-            {loading ? '⏳ Loading...' : '🔵 Sign up with Google'}
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.methodToggle}>
+          <TouchableOpacity
+            style={[
+              styles.toggleButton,
+              verificationMethod === 'email' && styles.toggleButtonActive,
+            ]}
+            onPress={() => setVerificationMethod('email')}
+          >
+            <Text
+              style={[
+                styles.toggleButtonText,
+                verificationMethod === 'email' && styles.toggleButtonTextActive,
+              ]}
+            >
+              Email Doğrulaması
+            </Text>
+          </TouchableOpacity>
 
-        {/* Divider */}
-        <View style={styles.dividerContainer}>
-          <View style={styles.divider} />
-          <Text style={styles.dividerText}>OR</Text>
-          <View style={styles.divider} />
+          <TouchableOpacity
+            style={[
+              styles.toggleButton,
+              verificationMethod === 'phone' && styles.toggleButtonActive,
+            ]}
+            onPress={() => setVerificationMethod('phone')}
+          >
+            <Text
+              style={[
+                styles.toggleButtonText,
+                verificationMethod === 'phone' && styles.toggleButtonTextActive,
+              ]}
+            >
+              Telefon Doğrulaması
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Input Fields */}
-        <View style={styles.inputContainer}>
+        <View style={styles.inputGroup}>
+          <TextInput
+            style={styles.input}
+            placeholder="Kullanıcı adı"
+            placeholderTextColor="#777"
+            value={form.username}
+            onChangeText={(value) => handleInputChange('username', value)}
+            autoCapitalize="none"
+          />
+
+          <TextInput
+            style={styles.input}
+            placeholder="Ad Soyad"
+            placeholderTextColor="#777"
+            value={form.fullName}
+            onChangeText={(value) => handleInputChange('fullName', value)}
+          />
+
           <TextInput
             style={styles.input}
             placeholder="Email"
-            placeholderTextColor="#999"
-            value={email}
-            onChangeText={setEmail}
+            placeholderTextColor="#777"
+            value={form.email}
+            onChangeText={(value) => handleInputChange('email', value)}
             keyboardType="email-address"
             autoCapitalize="none"
-            editable={!loading}
           />
 
           <TextInput
             style={styles.input}
-            placeholder="Full Name"
-            placeholderTextColor="#999"
-            value={fullName}
-            onChangeText={setFullName}
-            editable={!loading}
+            placeholder="Telefon (+905...)"
+            placeholderTextColor="#777"
+            value={form.phone}
+            onChangeText={(value) => handleInputChange('phone', value)}
+            keyboardType="phone-pad"
           />
 
           <TextInput
             style={styles.input}
-            placeholder="Username"
-            placeholderTextColor="#999"
-            value={username}
-            onChangeText={setUsername}
-            autoCapitalize="none"
-            editable={!loading}
-          />
-
-          <TextInput
-            style={styles.input}
-            placeholder="Password"
-            placeholderTextColor="#999"
-            value={password}
-            onChangeText={setPassword}
+            placeholder="Şifre"
+            placeholderTextColor="#777"
+            value={form.password}
+            onChangeText={(value) => handleInputChange('password', value)}
             secureTextEntry
             autoCapitalize="none"
-            editable={!loading}
           />
         </View>
 
-        {/* Sign Up Button */}
+        <View style={styles.helperCard}>
+          <Text style={styles.helperTitle}>Güvenlik Köpüğü</Text>
+          <Text style={styles.helperText}>
+            {verificationMethod === 'email'
+              ? 'Gerçek email adresleri gerekli. Temp mail ile kayıt engellenir ve 6 haneli kod gönderilir.'
+              : 'Telefon doğrulaması seçildiğinde SMS ile 6 haneli kod gönderilir. Numaranı uluslararası formatta yaz.'}
+          </Text>
+        </View>
+
         <TouchableOpacity
-          style={[styles.signUpButton, loading && styles.buttonDisabled]}
-          onPress={handleSignUp}
-          disabled={loading}
+          style={[styles.actionButton, sendingCode && styles.buttonDisabled]}
+          onPress={handleSendCode}
+          disabled={sendingCode}
         >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
+          {sendingCode ? (
+            <ActivityIndicator color={MATTE_BLACK} />
           ) : (
-            <Text style={styles.signUpButtonText}>Sign up</Text>
+            <Text style={styles.actionButtonText}>Kodu Gönder</Text>
           )}
         </TouchableOpacity>
 
-        {/* Terms and Conditions */}
-        <Text style={styles.termsText}>
-          By signing up, you agree to our{' '}
-          <Text style={styles.termsLink}>Terms and Conditions</Text>
-        </Text>
-
-        {/* Log In Link */}
-        <TouchableOpacity
-          onPress={() => navigation.navigate('Login')}
-          disabled={loading}
-        >
-          <Text style={styles.loginText}>
-            Have an account? <Text style={styles.loginLink}>Log in</Text>
+        <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+          <Text style={styles.secondaryAction}>
+            Zaten hesabın var mı? <Text style={styles.link}>Giriş yap</Text>
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -181,107 +229,127 @@ export default function SignUpScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: MATTE_BLACK,
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 30,
-    paddingVertical: 50,
+    paddingHorizontal: 28,
+    paddingVertical: 40,
   },
   logoContainer: {
     alignItems: 'center',
-    marginBottom: 30,
+    marginBottom: 24,
   },
   logo: {
     fontSize: 80,
-    fontWeight: 'bold',
-    color: '#fff',
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    color: SOFT_WHITE,
+    fontFamily: FONT_STACK,
+    letterSpacing: 2,
+  },
+  logoSubtitle: {
+    marginTop: 6,
+    color: '#888',
+    fontSize: 14,
+    fontFamily: FONT_STACK,
   },
   title: {
-    fontSize: 48,
-    fontWeight: '400',
-    color: '#fff',
+    fontSize: 42,
+    color: SOFT_WHITE,
+    fontFamily: FONT_STACK,
     textAlign: 'center',
-    marginBottom: 30,
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
   },
-  googleButton: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    paddingVertical: 18,
-    alignItems: 'center',
+  subtitle: {
+    textAlign: 'center',
+    color: '#888',
+    marginTop: 8,
+    marginBottom: 24,
+    fontFamily: FONT_STACK,
+    fontSize: 16,
+  },
+  methodToggle: {
+    flexDirection: 'row',
+    backgroundColor: '#0f0f0f',
+    borderRadius: 16,
+    padding: 4,
     marginBottom: 20,
   },
-  googleButtonText: {
-    color: '#000',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  dividerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 20,
-  },
-  divider: {
+  toggleButton: {
     flex: 1,
-    height: 1,
-    backgroundColor: '#333',
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
   },
-  dividerText: {
-    color: '#999',
-    paddingHorizontal: 10,
+  toggleButtonActive: {
+    backgroundColor: '#1c1c1c',
+    borderColor: ACCENT,
+    borderWidth: 1,
+  },
+  toggleButtonText: {
+    color: '#666',
+    fontFamily: FONT_STACK,
     fontSize: 14,
   },
-  inputContainer: {
-    width: '100%',
-    marginBottom: 20,
+  toggleButtonTextActive: {
+    color: SOFT_WHITE,
+  },
+  inputGroup: {
+    marginBottom: 18,
   },
   input: {
-    backgroundColor: '#1a1a1a',
-    borderRadius: 10,
+    backgroundColor: '#0d0d0d',
+    borderColor: '#1f1f1f',
+    borderWidth: 1,
+    borderRadius: 14,
     paddingHorizontal: 20,
-    paddingVertical: 18,
-    fontSize: 18,
-    color: '#fff',
-    marginBottom: 20,
-    borderWidth: 0,
+    paddingVertical: 16,
+    color: SOFT_WHITE,
+    marginBottom: 14,
+    fontFamily: FONT_STACK,
+    fontSize: 16,
   },
-  signUpButton: {
-    backgroundColor: '#E86A33',
-    borderRadius: 10,
-    paddingVertical: 18,
-    alignItems: 'center',
-    marginBottom: 25,
+  helperCard: {
+    backgroundColor: '#0c0c0c',
+    borderColor: '#1f1f1f',
+    borderWidth: 1,
+    padding: 16,
+    borderRadius: 16,
+    marginBottom: 24,
   },
-  signUpButtonText: {
-    color: '#fff',
-    fontSize: 22,
-    fontWeight: '400',
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+  helperTitle: {
+    color: SOFT_WHITE,
+    fontSize: 16,
+    marginBottom: 6,
+    fontFamily: FONT_STACK,
   },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  termsText: {
-    textAlign: 'center',
-    color: '#ccc',
+  helperText: {
+    color: '#9a9a9a',
+    fontFamily: FONT_STACK,
     fontSize: 14,
-    marginBottom: 30,
     lineHeight: 20,
   },
-  termsLink: {
-    color: '#fff',
+  actionButton: {
+    backgroundColor: SOFT_WHITE,
+    paddingVertical: 16,
+    borderRadius: 16,
+    alignItems: 'center',
+    marginBottom: 16,
   },
-  loginText: {
-    textAlign: 'center',
-    color: '#fff',
+  actionButtonText: {
+    color: MATTE_BLACK,
     fontSize: 18,
-    fontWeight: '600',
+    fontFamily: FONT_STACK,
   },
-  loginLink: {
-    color: '#fff',
+  buttonDisabled: {
+    opacity: 0.7,
+  },
+  secondaryAction: {
+    textAlign: 'center',
+    color: '#999',
+    fontFamily: FONT_STACK,
+    fontSize: 16,
+  },
+  link: {
+    color: SOFT_WHITE,
     textDecorationLine: 'underline',
   },
 });

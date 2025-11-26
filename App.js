@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { enableScreens } from 'react-native-screens';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -15,6 +15,7 @@ const HomeScreen = lazy(() => import('./screens/HomeScreen'));
 const SearchScreen = lazy(() => import('./screens/SearchScreen'));
 const AddPostScreen = lazy(() => import('./screens/AddPostScreen'));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
+const VerificationScreen = lazy(() => import('./screens/VerificationScreen'));
 
 enableScreens();
 
@@ -48,6 +49,14 @@ function AuthNavigator() {
     >
       <Stack.Screen name="SignUp" component={SignUpScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen
+        name="Verification"
+        component={VerificationScreen}
+        options={{
+          presentation: 'modal',
+          animation: 'slide_from_right',
+        }}
+      />
     </Stack.Navigator>
   );
 }
@@ -75,7 +84,7 @@ function MainNavigator() {
         component={HomeScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <span style={{ fontSize: size, color }}>🏠</span>
+            <Text style={{ fontSize: size, color }}>🏠</Text>
           ),
         }}
       />
@@ -84,7 +93,7 @@ function MainNavigator() {
         component={SearchScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <span style={{ fontSize: size, color }}>🔍</span>
+            <Text style={{ fontSize: size, color }}>🔍</Text>
           ),
         }}
       />
@@ -93,7 +102,7 @@ function MainNavigator() {
         component={AddPostScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <span style={{ fontSize: size, color }}>➕</span>
+            <Text style={{ fontSize: size, color }}>➕</Text>
           ),
         }}
       />
@@ -102,7 +111,7 @@ function MainNavigator() {
         component={ProfileScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <span style={{ fontSize: size, color }}>👤</span>
+            <Text style={{ fontSize: size, color }}>👤</Text>
           ),
         }}
       />
