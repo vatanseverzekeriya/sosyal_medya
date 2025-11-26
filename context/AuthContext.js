@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -6,8 +6,14 @@ import {
   onAuthStateChanged,
   updateProfile,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
+import {
+  getUserProfile,
+  updateUserProfile as updateUserProfileService,
+  followUser as followUserService,
+  unfollowUser as unfollowUserService,
+} from '../services/userService';
 
 const AuthContext = createContext();
 
@@ -22,20 +28,18 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        // Firestore'dan kullanıcı profilini al
-        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-        const userData = userDoc.exists() ? userDoc.data() : {};
-
+        const profile = await getUserProfile(firebaseUser.uid);
         setUser({
           uid: firebaseUser.uid,
           email: firebaseUser.email,
           displayName: firebaseUser.displayName,
           photoURL: firebaseUser.photoURL,
-          ...userData,
+          ...profile,
         });
       } else {
         setUser(null);
@@ -45,6 +49,82 @@ export const AuthProvider = ({ children }) => {
 
     return unsubscribe;
   }, []);
+
+  const refreshUserProfile = useCallback(
+    async (targetUid) => {
+      const uid = targetUid || auth.currentUser?.uid;
+      if (!uid) {
+        return null;
+      }
+
+      try {
+        setProfileLoading(true);
+        const profile = await getUserProfile(uid);
+        if (profile) {
+          setUser((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  ...profile,
+                }
+              : profile
+          );
+        }
+        return profile;
+      } catch (error) {
+        console.error('Profil yenileme hatası:', error);
+        return null;
+      } finally {
+        setProfileLoading(false);
+      }
+    },
+    []
+  );
+
+  const updateProfileData = async (data) => {
+    try {
+      const uid = auth.currentUser?.uid;
+      if (!uid) {
+        throw new Error('Kullanıcı oturumu bulunamadı');
+      }
+      await updateUserProfileService(uid, data);
+      await refreshUserProfile(uid);
+      return { success: true };
+    } catch (error) {
+      console.error('Profil güncelleme hatası:', error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  const followUser = async (targetUid) => {
+    try {
+      const uid = auth.currentUser?.uid;
+      if (!uid) {
+        throw new Error('Takip için giriş yapın');
+      }
+      await followUserService(uid, targetUid);
+      await refreshUserProfile(uid);
+      return { success: true };
+    } catch (error) {
+      console.error('Takip hatası:', error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  const unfollowUser = async (targetUid) => {
+    try {
+      const uid = auth.currentUser?.uid;
+      if (!uid) {
+        throw new Error('Takipten çıkmak için giriş yapın');
+      }
+      await unfollowUserService(uid, targetUid);
+      await refreshUserProfile(uid);
+      return { success: true };
+    } catch (error) {
+      console.error('Takipten çıkma hatası:', error);
+      return { success: false, error: error.message };
+    }
+  };
 
   // Email ve şifre ile kayıt
   const signUp = async (
@@ -113,6 +193,11 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     loading,
+    profileLoading,
+    refreshUserProfile,
+    updateProfile: updateProfileData,
+    followUser,
+    unfollowUser,
     signUp,
     signIn,
     logOut,
