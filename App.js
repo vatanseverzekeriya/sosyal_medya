@@ -1,23 +1,40 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { ActivityIndicator, View } from 'react-native';
+import { enableScreens } from 'react-native-screens';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
 
-// Auth Screens
-import SignUpScreen from './screens/SignUpScreen';
-import LoginScreen from './screens/LoginScreen';
+// Lazily load screens to trim the initial bundle
+const SignUpScreen = lazy(() => import('./screens/SignUpScreen'));
+const LoginScreen = lazy(() => import('./screens/LoginScreen'));
+const HomeScreen = lazy(() => import('./screens/HomeScreen'));
+const SearchScreen = lazy(() => import('./screens/SearchScreen'));
+const AddPostScreen = lazy(() => import('./screens/AddPostScreen'));
+const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
 
-// Main App Screens
-import HomeScreen from './screens/HomeScreen';
-import SearchScreen from './screens/SearchScreen';
-import AddPostScreen from './screens/AddPostScreen';
-import ProfileScreen from './screens/ProfileScreen';
+enableScreens();
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
+
+function SuspenseFallback() {
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: '#000',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <ActivityIndicator size="large" color="#fff" />
+    </View>
+  );
+}
 
 // Auth Navigator
 function AuthNavigator() {
@@ -39,7 +56,10 @@ function AuthNavigator() {
 function MainNavigator() {
   return (
     <Tab.Navigator
+      sceneContainerStyle={{ backgroundColor: '#000' }}
       screenOptions={{
+        lazy: true,
+        detachInactiveScreens: true,
         tabBarStyle: {
           backgroundColor: '#000',
           borderTopColor: '#333',
@@ -95,7 +115,7 @@ function RootNavigator() {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return null; // veya bir loading screen gösterebilirsiniz
+    return <SuspenseFallback />;
   }
 
   return user ? <MainNavigator /> : <AuthNavigator />;
@@ -106,7 +126,9 @@ export default function App() {
     <AuthProvider>
       <NavigationContainer>
         <StatusBar style="light" />
-        <RootNavigator />
+        <Suspense fallback={<SuspenseFallback />}>
+          <RootNavigator />
+        </Suspense>
       </NavigationContainer>
     </AuthProvider>
   );
