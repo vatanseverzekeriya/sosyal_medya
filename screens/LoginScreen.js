@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import ROUTES from '../src/navigation/routeNames';
 
 const MATTE_BLACK = '#050505';
 const SOFT_WHITE = '#f5f5f5';
@@ -91,7 +92,10 @@ export default function LoginScreen({ navigation }) {
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.secondaryButton} onPress={() => navigation.navigate('SignUp')}>
+        <TouchableOpacity
+          style={styles.secondaryButton}
+          onPress={() => navigation.navigate(ROUTES.AUTH.SIGN_UP)}
+        >
           <Text style={styles.secondaryButtonText}>Yeni Z hesabı oluştur</Text>
         </TouchableOpacity>
       </ScrollView>

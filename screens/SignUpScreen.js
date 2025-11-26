@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { isDisposableEmail } from '../utils/tempMail';
+import ROUTES from '../src/navigation/routeNames';
 
 const MATTE_BLACK = '#050505';
 const SOFT_WHITE = '#f5f5f5';
@@ -83,7 +84,7 @@ export default function SignUpScreen({ navigation }) {
 
     setTimeout(() => {
       setSendingCode(false);
-      navigation.navigate('Verification', {
+      navigation.navigate(ROUTES.AUTH.VERIFICATION, {
         verificationMethod,
         verificationTarget: verificationMethod === 'email' ? form.email : form.phone,
         code,
@@ -216,7 +217,7 @@ export default function SignUpScreen({ navigation }) {
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+        <TouchableOpacity onPress={() => navigation.navigate(ROUTES.AUTH.LOGIN)}>
           <Text style={styles.secondaryAction}>
             Zaten hesabın var mı? <Text style={styles.link}>Giriş yap</Text>
           </Text>
